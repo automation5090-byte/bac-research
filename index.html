@@ -73,6 +73,11 @@ input[type=text]:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3
 footer.f{text-align:center;font-size:11px;color:#7d8b84;padding:18px 10px 0;line-height:1.6}
 @media print{ body{background:#fff} }
 
+.mini.p{background:#0f5c47;color:#fff;border-color:#0f5c47}
+.mini.p:hover{background:#0b4436}
+.docrow .acts{gap:6px}
+.docrow .acts .mini{padding:7px 10px;font-size:13px}
+
 </style>
 </head>
 <body>
@@ -136,6 +141,7 @@ footer.f{text-align:center;font-size:11px;color:#7d8b84;padding:18px 10px 0;line
       <div class="acts">
         <button class="mini" id="btnPlan">افتح</button>
         <button class="mini g" id="btnPlanWord">Word</button>
+        <button class="mini p" id="btnPlanPdf">PDF</button>
       </div>
     </div>
 
@@ -145,6 +151,7 @@ footer.f{text-align:center;font-size:11px;color:#7d8b84;padding:18px 10px 0;line
       <div class="acts">
         <button class="mini" id="btnProject">افتح</button>
         <button class="mini g" id="btnProjectWord">Word</button>
+        <button class="mini p" id="btnProjectPdf">PDF</button>
       </div>
     </div>
 
@@ -154,11 +161,12 @@ footer.f{text-align:center;font-size:11px;color:#7d8b84;padding:18px 10px 0;line
       <div class="acts">
         <button class="mini" id="btnSlides">افتح</button>
         <button class="mini g" id="btnPptx">PPTX</button>
+        <button class="mini p" id="btnSlidesPdf">PDF</button>
       </div>
     </div>
 
     <div class="hint" style="margin-top:12px">
-      الملفات بتفتح في تاب جديد. من هناك: <b>Ctrl+P</b> للطباعة أو الحفظ PDF، و«Word» بينزّل نسخة قابلة للتعديل.
+      زر <b>PDF</b> بيفتح نسخة الطباعة ويشغّل نافذة الطباعة على طول: اختار «حفظ كـ PDF» وهيطلع ملف A4 بمقاسات صح ونص عربي سليم. و«Word» بينزّل نسخة قابلة للتعديل.
     </div>
   </div>
 
@@ -977,6 +985,11 @@ function pxmlEsc(s){
     .replace(/"/g,"&quot;").replace(/'/g,"&apos;");
 }
 
+function pptxLine(s){
+  // النقطة بتيجي من الـlayout، فنشيل أي «•» أو ترقيم «1.» من أول السطر
+  return String(s == null ? '' : s).replace(/^\s*[•\-–]\s*/, '').replace(/^\s*\d+\s*[.)\-]\s*/, '').trim();
+}
+
 function pPara(text, size, bold){
   const sz = size ? ' sz="' + size + '"' : '';
   const b  = bold ? ' b="1"' : '';
@@ -1000,10 +1013,10 @@ function buildPptx(slides, ctx){
     const lines = (s.lines || []).slice(0, 6);
     let paras, tsz;
     if (i === 0){
-      paras = [s.sub].filter(Boolean).concat(lines).map(l => pPara(l, 2000, false)).join('');
+      paras = [s.sub].filter(Boolean).concat(lines).map(l => pPara(pptxLine(l), 2000, false)).join('');
       tsz = 3200;
     } else {
-      paras = (lines.length ? lines : [' ']).map(l => pPara(l, 1600, false)).join('');
+      paras = (lines.length ? lines : [' ']).map(l => pPara(pptxLine(l), 1600, false)).join('');
       tsz = lines.length > 3 ? 2200 : 2400;
     }
     const xml = PPTX_SLIDE_CONTENT
@@ -1255,35 +1268,41 @@ function coverBlock(c, kind){
 function planDoc(c){
   const t = c.topic;
   return `
-  <section class="planhead">
-    <div class="ph-school">${esc(c.school)}</div>
-    <div class="ph-meta">${CN.grade} — ${CN.year} &nbsp;|&nbsp; مادة ${esc(c.subject)} &nbsp;|&nbsp; الفصل ${esc(c.className)} &nbsp;|&nbsp; ${c.dateStr}</div>
-    <h1>خطة البحث: ${esc(t.t)}</h1>
-    <p class="ph-team"><b>أعضاء الفريق (${c.names.length}):</b> ${c.names.map(esc).join(" — ")}</p>
+  <section class="page">
+    <div class="planhead">
+      <div class="ph-school">${esc(c.school)}</div>
+      <div class="ph-meta">${CN.grade} — ${CN.year} &nbsp;|&nbsp; مادة ${esc(c.subject)} &nbsp;|&nbsp; الفصل ${esc(c.className)} &nbsp;|&nbsp; ${c.dateStr}</div>
+      <h1>خطة البحث: ${esc(t.t)}</h1>
+      <p class="ph-team"><b>أعضاء الفريق (${c.names.length}):</b> ${c.names.map(esc).join(" — ")}</p>
+    </div>
+
+    <h2>السؤال الرئيسي</h2>
+    <p class="lead">${esc(t.mq)}</p>
+    <h3>الأسئلة الفرعية</h3>
+    <ol class="two">${t.subs.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+    <h3>محاور البحث</h3>
+    <ol class="two">${t.axes.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+    <p class="objline"><b>أهداف المشروع:</b> ${t.obj.map((o,i)=>`(${i+1}) ${esc(o)}`).join(" &nbsp;·&nbsp; ")}</p>
+    <div class="pfoot">خطة البحث — صفحة 1 من 2</div>
   </section>
 
-  <h2>السؤال الرئيسي</h2>
-  <p class="lead">${esc(t.mq)}</p>
-  <h3>الأسئلة الفرعية</h3>
-  <ol class="two">${t.subs.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
-  <h3>محاور البحث</h3>
-  <ol class="two">${t.axes.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
-  <p class="objline"><b>أهداف المشروع:</b> ${t.obj.map((o,i)=>`(${i+1}) ${esc(o)}`).join(" &nbsp;·&nbsp; ")}</p>
+  <section class="page">
+    <h2>توزيع الأدوار والمهام</h2>
+    <table class="grid">
+      <tr><th style="width:30%">الاسم والدور</th><th>المهام المتفق عليها</th></tr>
+      ${c.roles.map(r=>`<tr><td><b>${esc(r.name)}</b><br><span class="rl">${esc(r.role.n)}</span></td><td>${r.role.t.slice(0,2).map(x=>"• "+esc(x)).join(" ")}</td></tr>`).join("")}
+    </table>
 
-  <h2 class="pb">توزيع الأدوار والمهام</h2>
-  <table class="grid">
-    <tr><th style="width:30%">الاسم والدور</th><th>المهام المتفق عليها</th></tr>
-    ${c.roles.map(r=>`<tr><td><b>${esc(r.name)}</b><br><span class="rl">${esc(r.role.n)}</span></td><td>${r.role.t.slice(0,2).map(x=>"• "+esc(x)).join(" ")}</td></tr>`).join("")}
-  </table>
+    <h2>المصادر (${t.src.length})</h2>
+    <table class="srctbl"><tr>
+      <td><ol class="src tight-src">${t.src.slice(0,Math.ceil(t.src.length/2)).map(s=>`<li>${esc(s.t)} — <span class="url">${esc(s.u)}</span></li>`).join("")}</ol></td>
+      <td><ol class="src tight-src" start="${Math.ceil(t.src.length/2)+1}">${t.src.slice(Math.ceil(t.src.length/2)).map(s=>`<li>${esc(s.t)} — <span class="url">${esc(s.u)}</span></li>`).join("")}</ol></td>
+    </tr></table>
 
-  <h2>المصادر (${t.src.length})</h2>
-  <table class="srctbl"><tr>
-    <td><ol class="src tight-src">${t.src.slice(0,Math.ceil(t.src.length/2)).map(s=>`<li>${esc(s.t)} — <span class="url">${esc(s.u)}</span></li>`).join("")}</ol></td>
-    <td><ol class="src tight-src" start="${Math.ceil(t.src.length/2)+1}">${t.src.slice(Math.ceil(t.src.length/2)).map(s=>`<li>${esc(s.t)} — <span class="url">${esc(s.u)}</span></li>`).join("")}</ol></td>
-  </tr></table>
-
-  <h2>الجدول الزمني</h2>
-  <p class="sched-line"><b>الجلسات:</b> 8 ديسمبر 2026 — 22 ديسمبر 2026 — 11 يناير 2027 — 10 فبراير 2027 — 22 فبراير 2027 — 16 مارس 2027 — <b>التسليم والعرض النهائي: 29 مارس 2027</b>.</p>`;
+    <h2>الجدول الزمني</h2>
+    <p class="sched-line"><b>الجلسات:</b> 8 ديسمبر 2026 — 22 ديسمبر 2026 — 11 يناير 2027 — 10 فبراير 2027 — 22 فبراير 2027 — 16 مارس 2027 — <b>التسليم والعرض النهائي: 29 مارس 2027</b>.</p>
+    <div class="pfoot">خطة البحث — صفحة 2 من 2</div>
+  </section>`;
 }
 
 /* ---------- 2) المشروع الكامل ---------- */
@@ -1447,7 +1466,12 @@ function slidesData(c){
     { k:"الأهداف", title:"أهداف المشروع", lines:t.obj },
     { k:"المنهجية", title:"المنهجية والأدوات", lines:[`نوع الدراسة: ${t.design}`].concat(t.tools).concat([`العينة: ${c.n} مشاركًا`]) },
     { k:"النتائج", title:"أهم النتائج", lines:topFindings },
-    { k:"جدول", title:"أرقام من الاستبيان", table:{ head:["السؤال","الخيار الغالب","النسبة"],
+    { k:"جدول", title:"أرقام من الاستبيان",
+      lines:[`العينة: ${c.n} مشاركًا من طلبة المدرسة`].concat(c.rows.slice(0,5).map(r=>{
+        const m=Math.max(...r.p); const j=r.p.indexOf(m);
+        return `${r.q} — «${r.o[j]}» ${m}%`;
+      })),
+      table:{ head:["السؤال","الخيار الغالب","النسبة"],
         rows:c.rows.slice(0,5).map(r=>{ const m=Math.max(...r.p); const j=r.p.indexOf(m); return [`${r.q}`, r.o[j], `${m}%`]; }) } },
     { k:"المقترحات", title:"المقترحات والتوصيات", lines:t.recs },
     { k:"المصادر", title:"المصادر", lines:t.src.map(s=>s.t) },
@@ -1514,7 +1538,9 @@ function docShell(title, body, mode){
   `;
   const planCss = `
   @page{size:A4;margin:15mm 13mm}
-  h2.pb{page-break-before:always;margin-top:0}
+  section.page{min-height:264mm;display:flex;flex-direction:column;page-break-after:always}
+  section.page:last-child{page-break-after:auto}
+  .pfoot{margin-top:auto;padding-top:3mm;border-top:1px solid #cfd8d2;font-size:9pt;color:#6b7d74;text-align:center}
   body{font-size:11pt;line-height:1.72}
   .planhead{border-bottom:2.5px solid #0f5c47;padding-bottom:2mm;margin-bottom:2mm}
   .ph-school{font-size:12.5pt;font-weight:700;color:#0b4436}
@@ -1620,9 +1646,18 @@ function docShell(title, body, mode){
     $("#out").scrollIntoView({behavior:"smooth", block:"start"});
   });
 
-  function openDoc(html){
+  function openDoc(html, autoprint){
     const w = window.open("", "_blank");
+    if (!w) return null;
     w.document.open(); w.document.write(html); w.document.close();
+    if (autoprint){
+      // ننتظر تحميل الخطوط وتنسيق الصفحة، بعدين نفتح نافذة الطباعة
+      const go = () => { try { w.focus(); w.print(); } catch(e){} };
+      try {
+        w.addEventListener("load", () => setTimeout(go, 400));
+      } catch(e){}
+      setTimeout(go, 1200);
+    }
     return w;
   }
   function download(blob, name){
@@ -1636,6 +1671,10 @@ function docShell(title, body, mode){
     const c = window.__ctx;
     openDoc(docShell("خطة البحث — " + c.topic.t, planDoc(c), "plan"));
   });
+  $("#btnPlanPdf").addEventListener("click", ()=>{
+    const c = window.__ctx;
+    openDoc(docShell("خطة-بحث-" + c.topic.t, planDoc(c), "plan"), true);
+  });
   $("#btnPlanWord").addEventListener("click", ()=>{
     const c = window.__ctx;
     const html = docShell("خطة البحث — " + c.topic.t, planDoc(c), "plan");
@@ -1645,6 +1684,10 @@ function docShell(title, body, mode){
     const c = window.__ctx;
     openDoc(docShell("المشروع البحثي — " + c.topic.t, projectDoc(c)));
   });
+  $("#btnProjectPdf").addEventListener("click", ()=>{
+    const c = window.__ctx;
+    openDoc(docShell("مشروع-بحث-" + c.topic.t, projectDoc(c)), true);
+  });
   $("#btnProjectWord").addEventListener("click", ()=>{
     const c = window.__ctx;
     const html = docShell("المشروع البحثي — " + c.topic.t, projectDoc(c));
@@ -1653,6 +1696,10 @@ function docShell(title, body, mode){
   $("#btnSlides").addEventListener("click", ()=>{
     const c = window.__ctx;
     openDoc(docShell("العرض التقديمي — " + c.topic.t, slidesDoc(c), "slides"));
+  });
+  $("#btnSlidesPdf").addEventListener("click", ()=>{
+    const c = window.__ctx;
+    openDoc(docShell("عرض-تقديمي-" + c.topic.t, slidesDoc(c), "slides"), true);
   });
   $("#btnPptx").addEventListener("click", ()=>{
     const c = window.__ctx;
@@ -1672,4 +1719,4 @@ if (typeof module !== "undefined") { module.exports = { TOPICS, ROLES, buildCtx,
 
 </script>
 </body>
-</html>
+  </html>
