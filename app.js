@@ -1497,6 +1497,13 @@ function docShell(title, body, mode){
 
   const selTopic = $("#topic"), selSubject = $("#subject"), membersBox = $("#members");
   const errBox = $("#err");
+  /* لو غيّر الموضوع قبل التوليد، الأزرار القديمة تفضل ظاهرة */
+  function ctxOrWarn(){
+    const c = window.__ctx;
+    if (c && c.topic) return c;
+    if (errBox){ errBox.textContent = "اضغط «اعمل الملفات» عشان الملفات تتولد."; errBox.classList.add("on"); }
+    return null;
+  }
 
   /* ---------- المشروع والجلسات ---------- */
   /* رقم الجلسة اللي الطالب واقف عليها: أعلى جلسة محفوظة، أو 1 لو لسه جديدة */
@@ -1825,6 +1832,8 @@ function docShell(title, body, mode){
     state.results = null;
     window.__ctx = null;
     if ($("#survey")) $("#survey").classList.remove("on");
+    if ($("#out")) $("#out").classList.remove("on");
+    if (errBox) errBox.classList.remove("on");
     /* الخانة تبدأ فاضية: عنوان مشروع قديم ما يفضلش فيها ولا يتزق فيه عنوان جديد */
     try { if (typeof AX !== "undefined") delete AX["__custom"]; } catch(e){}
     if ($("#customTitle")) $("#customTitle").value = "";
@@ -2065,53 +2074,53 @@ function docShell(title, body, mode){
 
   const bs = $("#btnSheet"), bsp = $("#btnSheetPdf");
   if (bs) bs.addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     openDoc(docSheet(c));
   });
   if (bsp) bsp.addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     pdfDownload(docSheet(c), "ورقة-الجلسة.pdf", bsp);
   });
   $("#btnPlan").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     openDoc(docPlan(c));
   });
   $("#btnPlanPdf").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     pdfDownload(docPlan(c), "خطة-البحث.pdf", $("#btnPlanPdf"));
   });
   $("#btnPlanWord").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     const html = docPlan(c);
     docxDownload(html, "خطة-البحث.docx");
   });
   $("#btnProject").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     openDoc(docProject(c));
   });
   $("#btnProjectPdf").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     pdfDownload(docProject(c), "المشروع-البحثي.pdf", $("#btnProjectPdf"));
   });
   $("#btnProjectWord").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     const html = docProject(c);
     docxDownload(html, "المشروع-البحثي.docx");
   });
   $("#btnSlides").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     openDoc(docSlides(c));
   });
   $("#btnSlidesPdf").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     pdfDownload(docSlides(c), "العرض-التقديمي.pdf", $("#btnSlidesPdf"));
   });
   $("#btnAllPdf").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     pdfDownload(docAll(c), "المشروع-كامل.pdf", $("#btnAllPdf"));
   });
   $("#btnPptx").addEventListener("click", ()=>{
-    const c = window.__ctx;
+    const c = ctxOrWarn(); if (!c) return;
     try{
       const en = enActive(c);
       const blob = buildPptx(en ? enSlidesData(enCtxFromAr(c)) : slidesData(c), c, en);
