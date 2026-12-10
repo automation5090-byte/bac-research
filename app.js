@@ -2113,7 +2113,8 @@ function docShell(title, body, mode){
   $("#btnPptx").addEventListener("click", ()=>{
     const c = window.__ctx;
     try{
-      const blob = buildPptx(slidesData(c), c);
+      const en = enActive(c);
+      const blob = buildPptx(en ? enSlidesData(enCtxFromAr(c)) : slidesData(c), c, en);
       download(blob, "العرض-التقديمي.pptx");
     }catch(e){
       errBox.textContent = "تعذّر إنشاء ملف PowerPoint على المتصفح ده. استخدم زر «العرض للتقديم» واطبع أو اعرض من المتصفح.";
