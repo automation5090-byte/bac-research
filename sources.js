@@ -6,26 +6,50 @@
 
   var LS = "bac_real_sources_v1";
   var TRUSTED = ["ar.wikipedia.org", "doi.org", "crossref.org", "who.int", "worldbank.org", "unesco.org", "un.org", "gov.eg", "cu.edu.eg", "alexu.edu.eg", "aljazeera.net", "ahram.org.eg", "bbc.com", "reuters.com", "nature.com", "sciencedirect.com", "springer.com", "tandfonline.com", "ncbi.nlm.nih.gov"];
-  var cache = {};
+  var NEWS = {
+    "madamasr.com": "مدى مصر", "vetogate.com": "بوابة فيتو", "skynewsarabia.com": "سكاي نيوز عربية",
+    "bbc.com": "بي بي سي عربي", "dw.com": "دويتشه فيله", "egyptindependent.com": "Egypt Independent",
+    "dailynewsegypt.com": "Daily News Egypt"
+  };
+  var cache = Object.create(null);
+
+  function allowedHost(h, domain) {
+    return h === domain || h.endsWith("." + domain);
+  }
+  function safeURL(u) {
+    try {
+      var x = new URL(u);
+      return x.protocol === "https:" && !x.username && !x.password && !x.port ? x : null;
+    } catch (_) { return null; }
+  }
+  function clean(s, n) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n); }
+  function sourceMetadataDate(s) { return /^\d{4}(?:-\d{2}-\d{2})?$/.test(String(s||"")) ? String(s) : ""; }
+  function safeItem(v) {
+    if (!v || !trusted(v.u)) return null;
+    var pub = clean(v.publisher, 180) || NEWS[host(v.u)] || host(v.u);
+    var t = clean(v.t, 500);
+    if (!t) return null;
+    return {t:t,u:safeURL(v.u).href,publisher:pub,date:sourceMetadataDate(v.date),s:clean(v.s,200),d:host(v.u)};
+  }
 
   function esc(t) {
     return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function host(u) {
-    try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
+    var x = safeURL(u); return x ? x.hostname.replace(/^www\./, "") : "";
   }
   function trusted(u) {
     var h = host(u);
     if (!h) return false;
+    if (Object.keys(NEWS).some(function (d) { return allowedHost(h, d); })) return true;
     for (var i = 0; i < TRUSTED.length; i++) {
       if (h === TRUSTED[i] || h.slice(-TRUSTED[i].length - 1) === "." + TRUSTED[i]) return true;
     }
     return false;
   }
   function strip(html) {
-    var d = document.createElement("div");
-    d.innerHTML = String(html || "");
-    return (d.textContent || "").replace(/\s+/g, " ").trim();
+    var d = new DOMParser().parseFromString(String(html || ""), "text/html");
+    return (d.body.textContent || "").replace(/\s+/g, " ").trim();
   }
   function cut(s, n) {
     s = String(s || "");
@@ -46,7 +70,8 @@
   }
   function mySources() {
     var all = loadStore();
-    return all[code()] || [];
+    var raw = all[code()];
+    return Array.isArray(raw) ? raw.map(safeItem).filter(Boolean) : [];
   }
   function setMySources(list) {
     var all = loadStore();
@@ -57,20 +82,20 @@
   function applyToCtx() {
     var c = ctx();
     if (!c) return;
-    var src = c.topic.src || (c.topic.src = []);
-    var mine = mySources();
-    for (var i = 0; i < mine.length; i++) {
-      var m = mine[i];
-      var has = false;
-      for (var j = 0; j < src.length; j++) if (src[j] && src[j].u === m.u) has = true;
-      if (!has) src.push({ t: m.t, u: m.u, n: m.t, support: true, __real: true });
-    }
+    var src = (c.topic.src || []).filter(function (x) { return x && !x.__real; });
+    mySources().forEach(function (m) {
+      if (!src.some(function (x) { return x.u === m.u; }))
+        src.push({t:m.t,u:m.u,n:m.t,pub:m.publisher,published:m.date,support:true,__real:true});
+    });
+    c.topic = Object.assign({}, c.topic, {src:src});
   }
 
-  function addSource(t, u) {
+  function addSource(item) {
+    item = safeItem(item);
+    if (!item) return;
     var list = mySources();
-    for (var i = 0; i < list.length; i++) if (list[i].u === u) return;
-    list.push({ t: t, u: u });
+    for (var i = 0; i < list.length; i++) if (list[i].u === item.u) return;
+    list.push(item);
     setMySources(list);
     applyToCtx();
     render();
@@ -119,7 +144,7 @@
           t: r.title,
           u: "https://ar.wikipedia.org/wiki/" + encodeURIComponent(r.title.replace(/ /g, "_")),
           s: cut(strip(r.snippet), 160),
-          d: "ar.wikipedia.org"
+          d: "ar.wikipedia.org", publisher: "ويكيبيديا العربية", date: ""
         };
       });
     }).catch(function () { return []; });
@@ -140,7 +165,7 @@
           t: title,
           u: "https://doi.org/" + it.DOI,
           s: cut((cont ? cont + ". " : "") + (year ? year + ". " : "") + strip(it.abstract || ""), 160),
-          d: "doi.org"
+          d: "doi.org", publisher: cont || "Crossref", date: year ? String(year) : ""
         });
       });
       return out;
@@ -156,20 +181,13 @@
       var out = [];
       items.forEach(function (x) {
         if (!x || !x.u || !x.t) return;
+        var h = host(x.u), d = Object.keys(NEWS).find(function (domain) { return allowedHost(h, domain); });
+        var doi = h === "doi.org", wiki = h === "ar.wikipedia.org";
+        if (d ? String(x.s || "") !== h : !doi && !wiki) return;
         var dt = "";
-        if (x.p) {
-          var dd = new Date(x.p);
-          if (!isNaN(dd.getTime())) dt = dd.toISOString().slice(0, 10);
-          else dt = String(x.p).slice(0, 16);
-        }
-        out.push({
-          t: x.t,
-          u: x.u,
-          s: cut((x.s || "") + (dt ? " · " + dt : ""), 160),
-          d: x.s || "news",
-          p: dt,
-          __news: true
-        });
+        if (/^\d{4}$/.test(String(x.p))) dt = String(x.p);
+        else if (x.p && !isNaN(Date.parse(x.p))) dt = new Date(x.p).toISOString().slice(0, 10);
+        out.push({t:x.t,u:x.u,publisher:d ? NEWS[d] : wiki ? "ويكيبيديا العربية" : clean(x.s,180) || "Crossref",date:dt});
       });
       return out;
     }).catch(function () { return []; });
@@ -178,7 +196,7 @@
   function search(q) {
     if (cache[q]) return Promise.resolve(cache[q]);
     return Promise.all([searchNews(q), searchWiki(q), searchCrossref(q)]).then(function (r) {
-      var all = r[0].concat(r[1]).concat(r[2]).filter(function (x) { return x.__news ? true : trusted(x.u); });
+      var all = r[0].concat(r[1]).concat(r[2]).map(safeItem).filter(Boolean);
       var seen = {}, out = [];
       all.forEach(function (x) { if (!seen[x.u]) { seen[x.u] = 1; out.push(x); } });
       out = out.slice(0, 12);
@@ -218,8 +236,9 @@
     var li = el("li");
     li.appendChild(el("b", null, esc(s.t)));
     var a = el("a", "u");
-    a.href = s.u; a.target = "_blank"; a.rel = "noopener"; a.textContent = s.d || host(s.u);
+    a.href = s.u; a.target = "_blank"; a.rel = "noopener"; a.textContent = s.publisher || s.d || host(s.u);
     li.appendChild(a);
+    li.appendChild(el("span", "sn", esc(s.date || "تاريخ النشر غير متاح")));
     if (s.s) li.appendChild(el("span", "sn", esc(s.s)));
     var btn = el("button", "mini", esc(actionLabel));
     btn.type = "button";
@@ -247,7 +266,7 @@
     panel.style.display = "";
     var mine = mySources();
     var html = '<h3>مصادر المشروع</h3>' +
-      '<p class="srchint">المصادر دي من نطاقات موثوقة (ويكيبيديا العربية وأبحاث Crossref)، وبتحتاج تفتحها وتقراها قبل ما تعتمد عليها. المصادر اللي تضيفها هنا بتدخل المشروع وخطة البحث وصفحة المصادر. بنك المعرفة محتاج حساب المدرسة، فسجّل مراجعه بإيدك.</p>' +
+      '<p class="srchint">تأتي النتائج من ناشرين محددين وويكيبيديا العربية وCrossref. اقرأ المصدر قبل اعتماده. تظهر المراجع المضافة في مخرجات المشروع. أضف مراجع بنك المعرفة يدويًا باستخدام حساب المدرسة.</p>' +
       '<div class="srcbar"><input type="text" id="srcQ" placeholder="كلمة أو جملة تدور عليها" value="' + esc(query()) + '">' +
       '<button class="mini p" type="button" id="srcGo">ابحث</button></div>' +
       '<ul class="srclist" id="srcResults"></ul>' +
@@ -259,13 +278,13 @@
     var mineUl = panel.querySelector("#srcMine");
     if (!mine.length) mineUl.appendChild(el("li", null, '<span class="sn" style="margin:0">لسه مفيش مصادر مضافة. ابحث فوق وضيف اللي تقراه.</span>'));
     mine.forEach(function (s) {
-      mineUl.appendChild(row({ t: s.t, u: s.u, d: host(s.u) }, "شيل", function () { removeSource(s.u); }));
+      mineUl.appendChild(row(s, "حذف", function () { removeSource(s.u); }));
     });
 
     var resUl = panel.querySelector("#srcResults");
     lastResults.forEach(function (s) {
       var already = mine.some(function (m) { return m.u === s.u; });
-      var b = row(s, already ? "متضاف" : "ضيف", function () { if (!already) addSource(s.t, s.u); });
+      var b = row(s, already ? "متضاف" : "ضيف", function () { if (!already) addSource(s); });
       if (already) b.querySelector("button").classList.add("off");
       resUl.appendChild(b);
     });
@@ -301,7 +320,7 @@
         t = setTimeout(function () { t = null; render(); applyToCtx(); }, 400);
       }).observe(out, { attributes: true, attributeFilter: ["class"] });
     }
-    window.__srcRefresh = render;
+    window.__srcRefresh = function () { applyToCtx(); render(); };
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
