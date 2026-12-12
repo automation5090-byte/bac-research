@@ -1,0 +1,281 @@
+/* sources.js — مصادر حقيقية من نطاقات موثوقة (ويكيبيديا العربية + Crossref)، بتتضاف على
+   قائمة مصادر المشروع اللي app.js بيستخدمها في المشروع وخطة البحث وصفحة المصادر.
+   كل حاجة من المتصفح على APIs عامة مجانية، من غير مفاتيح ومن غير سيرفر. */
+(function () {
+  "use strict";
+
+  var LS = "bac_real_sources_v1";
+  var TRUSTED = ["ar.wikipedia.org", "doi.org", "crossref.org", "who.int", "worldbank.org", "unesco.org", "un.org", "gov.eg", "cu.edu.eg", "alexu.edu.eg", "aljazeera.net", "ahram.org.eg", "bbc.com", "reuters.com", "nature.com", "sciencedirect.com", "springer.com", "tandfonline.com", "ncbi.nlm.nih.gov"];
+  var cache = {};
+
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function host(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
+  }
+  function trusted(u) {
+    var h = host(u);
+    if (!h) return false;
+    for (var i = 0; i < TRUSTED.length; i++) {
+      if (h === TRUSTED[i] || h.slice(-TRUSTED[i].length - 1) === "." + TRUSTED[i]) return true;
+    }
+    return false;
+  }
+  function strip(html) {
+    var d = document.createElement("div");
+    d.innerHTML = String(html || "");
+    return (d.textContent || "").replace(/\s+/g, " ").trim();
+  }
+  function cut(s, n) {
+    s = String(s || "");
+    return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s;
+  }
+
+  function ctx() { return window.__ctx && window.__ctx.topic ? window.__ctx : null; }
+  function code() {
+    var c = document.getElementById("codeVal");
+    return (c && c.textContent.trim()) || "local";
+  }
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function saveStore(o) {
+    try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {}
+  }
+  function mySources() {
+    var all = loadStore();
+    return all[code()] || [];
+  }
+  function setMySources(list) {
+    var all = loadStore();
+    all[code()] = list;
+    saveStore(all);
+  }
+
+  function applyToCtx() {
+    var c = ctx();
+    if (!c) return;
+    var src = c.topic.src || (c.topic.src = []);
+    var mine = mySources();
+    for (var i = 0; i < mine.length; i++) {
+      var m = mine[i];
+      var has = false;
+      for (var j = 0; j < src.length; j++) if (src[j] && src[j].u === m.u) has = true;
+      if (!has) src.push({ t: m.t, u: m.u, n: m.t, support: true, __real: true });
+    }
+  }
+
+  function addSource(t, u) {
+    var list = mySources();
+    for (var i = 0; i < list.length; i++) if (list[i].u === u) return;
+    list.push({ t: t, u: u });
+    setMySources(list);
+    applyToCtx();
+    render();
+  }
+  function removeSource(u) {
+    var list = mySources().filter(function (x) { return x.u !== u; });
+    setMySources(list);
+    var c = ctx();
+    if (c && c.topic && c.topic.src) {
+      c.topic.src = c.topic.src.filter(function (x) { return !(x && x.__real && x.u === u); });
+    }
+    render();
+  }
+
+  function query() {
+    var c = ctx();
+    if (!c) return "";
+    var t = c.topic;
+    var q = (t.t || "") + " " + (t.mq || "");
+    return q.replace(/[«»"؟?]/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+  }
+
+  function timeoutFetch(url, ms) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; reject(new Error("timeout")); } }, ms);
+      fetch(url, { mode: "cors", credentials: "omit" }).then(function (r) {
+        if (done) return;
+        clearTimeout(timer); done = true;
+        if (!r.ok) return reject(new Error("http_" + r.status));
+        r.json().then(resolve, reject);
+      }, function (e) {
+        if (done) return;
+        clearTimeout(timer); done = true; reject(e);
+      });
+    });
+  }
+
+  function searchWiki(q) {
+    var u = "https://ar.wikipedia.org/w/api.php?action=query&list=search&srlimit=4&srsearch=" +
+      encodeURIComponent(q) + "&format=json&origin=*";
+    return timeoutFetch(u, 7000).then(function (d) {
+      var out = (d.query && d.query.search) || [];
+      return out.map(function (r) {
+        return {
+          t: r.title,
+          u: "https://ar.wikipedia.org/wiki/" + encodeURIComponent(r.title.replace(/ /g, "_")),
+          s: cut(strip(r.snippet), 160),
+          d: "ar.wikipedia.org"
+        };
+      });
+    }).catch(function () { return []; });
+  }
+
+  function searchCrossref(q) {
+    var u = "https://api.crossref.org/works?rows=4&select=title,DOI,container-title,issued,abstract&query.bibliographic=" +
+      encodeURIComponent(q);
+    return timeoutFetch(u, 8000).then(function (d) {
+      var items = (d.message && d.message.items) || [];
+      var out = [];
+      items.forEach(function (it) {
+        var title = (it.title && it.title[0]) || "";
+        if (!title || !it.DOI) return;
+        var year = it.issued && it.issued["date-parts"] && it.issued["date-parts"][0] && it.issued["date-parts"][0][0];
+        var cont = (it["container-title"] && it["container-title"][0]) || "";
+        out.push({
+          t: title,
+          u: "https://doi.org/" + it.DOI,
+          s: cut((cont ? cont + ". " : "") + (year ? year + ". " : "") + strip(it.abstract || ""), 160),
+          d: "doi.org"
+        });
+      });
+      return out;
+    }).catch(function () { return []; });
+  }
+
+  function search(q) {
+    if (cache[q]) return Promise.resolve(cache[q]);
+    return Promise.all([searchWiki(q), searchCrossref(q)]).then(function (r) {
+      var all = r[0].concat(r[1]).filter(function (x) { return trusted(x.u); });
+      var seen = {}, out = [];
+      all.forEach(function (x) { if (!seen[x.u]) { seen[x.u] = 1; out.push(x); } });
+      out = out.slice(0, 8);
+      cache[q] = out;
+      return out;
+    }).catch(function () { return []; });
+  }
+
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  function css() {
+    if (document.getElementById("srcCss")) return;
+    var s = document.createElement("style");
+    s.id = "srcCss";
+    s.textContent =
+      "#srcPanel{border-top:1px dashed var(--line,#cfd8d2);margin-top:14px;padding-top:14px}" +
+      "#srcPanel h3{margin:0 0 4px;font-size:14px;color:#12463a}" +
+      "#srcPanel .srchint{margin:0 0 10px;font-size:11.5px;color:#6b7d74;line-height:1.7}" +
+      "#srcPanel .srcbar{display:flex;gap:6px;flex-wrap:wrap}" +
+      "#srcPanel input[type=text]{flex:1;min-width:160px;font:inherit;font-size:13px;padding:9px 10px;border:1px solid #cfd8d2;border-radius:8px;background:#fff;color:#1d2b25;direction:rtl}" +
+      "#srcPanel .srclist{margin:10px 0 0;padding:0;list-style:none}" +
+      "#srcPanel .srclist li{border:1px solid #e3eae5;border-radius:8px;padding:9px 10px;margin-bottom:7px;background:#fff}" +
+      "#srcPanel .srclist b{display:block;font-size:12.5px;font-weight:700;color:#1d2b25;line-height:1.6}" +
+      "#srcPanel .srclist .u{font-size:11px;color:#6b7d74;word-break:break-all;direction:ltr;display:block;margin:2px 0 4px}" +
+      "#srcPanel .srclist .sn{font-size:11.5px;color:#4b6157;line-height:1.7;display:block;margin-bottom:6px}" +
+      "#srcPanel .srcmsg{font-size:11.5px;color:#6b7d74;margin:8px 0 0}" +
+      "#srcPanel .mini.off{opacity:.5;pointer-events:none}";
+    document.head.appendChild(s);
+  }
+
+  function row(s, actionLabel, onClick) {
+    var li = el("li");
+    li.appendChild(el("b", null, esc(s.t)));
+    var a = el("a", "u");
+    a.href = s.u; a.target = "_blank"; a.rel = "noopener"; a.textContent = s.d || host(s.u);
+    li.appendChild(a);
+    if (s.s) li.appendChild(el("span", "sn", esc(s.s)));
+    var btn = el("button", "mini", esc(actionLabel));
+    btn.type = "button";
+    btn.addEventListener("click", onClick);
+    li.appendChild(btn);
+    return li;
+  }
+
+  var lastResults = [];
+
+  function render() {
+    var out = document.getElementById("out");
+    if (!out) return;
+    css();
+    var panel = document.getElementById("srcPanel");
+    if (!panel) {
+      panel = el("div");
+      panel.id = "srcPanel";
+      var anchor = document.getElementById("allRow");
+      var host = anchor && anchor.parentNode ? anchor.parentNode : out;
+      if (host && host.parentNode) host.parentNode.insertBefore(panel, host.nextSibling);
+      else out.appendChild(panel);
+    }
+    if (!ctx()) { panel.style.display = "none"; return; }
+    panel.style.display = "";
+    var mine = mySources();
+    var html = '<h3>مصادر المشروع</h3>' +
+      '<p class="srchint">المصادر دي من نطاقات موثوقة (ويكيبيديا العربية وأبحاث Crossref)، وبتحتاج تفتحها وتقراها قبل ما تعتمد عليها. المصادر اللي تضيفها هنا بتدخل المشروع وخطة البحث وصفحة المصادر. بنك المعرفة محتاج حساب المدرسة، فسجّل مراجعه بإيدك.</p>' +
+      '<div class="srcbar"><input type="text" id="srcQ" placeholder="كلمة أو جملة تدور عليها" value="' + esc(query()) + '">' +
+      '<button class="mini p" type="button" id="srcGo">ابحث</button></div>' +
+      '<ul class="srclist" id="srcResults"></ul>' +
+      '<p class="srcmsg" id="srcMsg"></p>' +
+      '<h3 style="margin-top:14px">المصادر المضافة (' + mine.length + ')</h3>' +
+      '<ul class="srclist" id="srcMine"></ul>';
+    panel.innerHTML = html;
+
+    var mineUl = panel.querySelector("#srcMine");
+    if (!mine.length) mineUl.appendChild(el("li", null, '<span class="sn" style="margin:0">لسه مفيش مصادر مضافة. ابحث فوق وضيف اللي تقراه.</span>'));
+    mine.forEach(function (s) {
+      mineUl.appendChild(row({ t: s.t, u: s.u, d: host(s.u) }, "شيل", function () { removeSource(s.u); }));
+    });
+
+    var resUl = panel.querySelector("#srcResults");
+    lastResults.forEach(function (s) {
+      var already = mine.some(function (m) { return m.u === s.u; });
+      var b = row(s, already ? "متضاف" : "ضيف", function () { if (!already) addSource(s.t, s.u); });
+      if (already) b.querySelector("button").classList.add("off");
+      resUl.appendChild(b);
+    });
+
+    panel.querySelector("#srcGo").addEventListener("click", function () { run(); });
+    panel.querySelector("#srcQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); run(); } });
+  }
+
+  function run() {
+    var panel = document.getElementById("srcPanel");
+    if (!panel) return;
+    var q = (panel.querySelector("#srcQ").value || "").trim() || query();
+    var msg = panel.querySelector("#srcMsg");
+    if (!q) { msg.textContent = "اكتب كلمة تدور عليها."; return; }
+    msg.textContent = "بندور على مصادر…";
+    search(q).then(function (list) {
+      lastResults = list;
+      render();
+      var m = document.querySelector("#srcMsg");
+      if (m) m.textContent = list.length ? "دي نتائج من نطاقات موثوقة. افتح المصدر واقراه قبل ما تضيفه." : "مفيش نتائج مطابقة دلوقتي. جرّب كلمات أبسط أو سجّل المصدر بإيدك.";
+    });
+  }
+
+  function boot() {
+    css();
+    render();
+    applyToCtx();
+    var out = document.getElementById("out");
+    if (out && window.MutationObserver) {
+      var t = null;
+      new MutationObserver(function () {
+        if (t) return;
+        t = setTimeout(function () { t = null; render(); applyToCtx(); }, 400);
+      }).observe(out, { attributes: true, attributeFilter: ["class"] });
+    }
+    window.__srcRefresh = render;
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
