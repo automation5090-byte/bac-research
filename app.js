@@ -1,5 +1,5 @@
 /* stage5 merged doc */
-function __s5Doc(t){var st=Math.min(Math.max(t.stage||window.__savedStage||1,1),5),body='<section class="page cover-page">'+coverBlock(t,"ملف الجلسات المجمّع، لحد الجلسة "+st+" من ٥")+"</section>"+stagePage(t,1);if(st>=2)body+=stagePage(t,2);if(st>=3)body+=stagePage(t,3)+planDoc(t);if(st>=4)body+=surveyDoc(t.topic,t.school,t.className,t.subject)+stagePage(t,4);if(st>=5)body+=stagePage(t,5);return docShell("ملف الجلسات المجمّع، "+t.topic.t,body,"plan")}
+function __s5Doc(t){var st=Math.min(Math.max(window.__savedStage||t.stage||1,1),5),body='<section class="page cover-page">'+coverBlock(t,"ملف الجلسات المجمّع، لحد الجلسة "+st+" من ٥")+"</section>"+stagePage(t,1);if(st>=2)body+=stagePage(t,2);if(st>=3)body+=stagePage(t,3)+planDoc(t);if(st>=4)body+=surveyDoc(t.topic,t.school,t.className,t.subject)+stagePage(t,4);if(st>=5)body+=stagePage(t,5);return docShell("ملف الجلسات المجمّع، "+t.topic.t,body,"plan")}
 window.__s5Doc=__s5Doc;
 window.__s5Open=function(){var t=window.__ctx;if(t)T(__s5Doc(t))};
 window.__s5Pdf=function(b){var t=window.__ctx;if(t)N(__s5Doc(t),"ملف-الجلسة-الخامسة.pdf",b)};
