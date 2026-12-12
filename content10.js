@@ -1101,6 +1101,299 @@ var PRG_OFFICIAL_AX={
       primary: true
     }] : [];
     PRG_OFFICIAL_TOPICS.forEach(function (t) { t.src = SRC.slice(); });
+    const suggestedSurveys = {
+  "r1": [
+    {
+      "q": "How often do you use cloud services for schoolwork?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    },
+    {
+      "q": "On a usual school day, how many hours do you spend using online services?",
+      "o": [
+        "Less than 1",
+        "1 to 2",
+        "3 to 4",
+        "5 or more"
+      ]
+    },
+    {
+      "q": "How familiar are you with the electricity used by data centres?",
+      "o": [
+        "Very familiar",
+        "Somewhat familiar",
+        "Heard of it",
+        "Not familiar"
+      ]
+    }
+  ],
+  "r2": [
+    {
+      "q": "How familiar are you with the term edge computing?",
+      "o": [
+        "Very familiar",
+        "Somewhat familiar",
+        "Heard of it",
+        "Not familiar"
+      ]
+    },
+    {
+      "q": "How often do you use navigation or traffic apps?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    },
+    {
+      "q": "How important is a quick response for a pedestrian crossing alert?",
+      "o": [
+        "Very important",
+        "Somewhat important",
+        "Not important",
+        "Not sure"
+      ]
+    }
+  ],
+  "r3": [
+    {
+      "q": "How often do you use a generative AI tool for a school task?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    },
+    {
+      "q": "How confident are you in distinguishing AI from generative AI?",
+      "o": [
+        "Very confident",
+        "Somewhat confident",
+        "Not very confident",
+        "Not sure"
+      ]
+    },
+    {
+      "q": "How often do you compare an AI answer with another source?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    }
+  ],
+  "r4": [
+    {
+      "q": "How often do you verify a claim made by an AI tool before using it?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    },
+    {
+      "q": "How often do you check that an AI-suggested reference exists?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    },
+    {
+      "q": "How confident are you in explaining why the team accepted or rejected an AI answer?",
+      "o": [
+        "Very confident",
+        "Somewhat confident",
+        "Not very confident",
+        "Not sure"
+      ]
+    }
+  ],
+  "r5": [
+    {
+      "q": "How familiar are you with the idea that training data can affect an AI answer?",
+      "o": [
+        "Very familiar",
+        "Somewhat familiar",
+        "Heard of it",
+        "Not familiar"
+      ]
+    },
+    {
+      "q": "How often have you noticed AI answers overlooking a group or perspective?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    },
+    {
+      "q": "How confident are you in comparing AI answers for possible bias?",
+      "o": [
+        "Very confident",
+        "Somewhat confident",
+        "Not very confident",
+        "Not sure"
+      ]
+    }
+  ],
+  "r6": [
+    {
+      "q": "What does a padlock or HTTPS in a browser tell you?",
+      "o": [
+        "The connection is encrypted",
+        "The site is always trustworthy",
+        "The page is stored offline",
+        "Not sure"
+      ]
+    },
+    {
+      "q": "Does HTTPS by itself mean that the site is trustworthy?",
+      "o": [
+        "Yes",
+        "No",
+        "Not sure",
+        "Prefer not to answer"
+      ]
+    },
+    {
+      "q": "How often do you check the site address before entering information?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    }
+  ],
+  "r7": [
+    {
+      "q": "How often do you share documents with classmates?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    },
+    {
+      "q": "Which access would you normally choose when a classmate only needs to read a file?",
+      "o": [
+        "View only",
+        "Edit",
+        "Full access",
+        "Not sure"
+      ]
+    },
+    {
+      "q": "How often do you check who still has access after a group task ends?",
+      "o": [
+        "Often",
+        "Sometimes",
+        "Rarely",
+        "Never"
+      ]
+    }
+  ],
+  "r8": [
+    {
+      "q": "Do you know whom to tell if a school device displays an unexpected security warning?",
+      "o": [
+        "Yes",
+        "No",
+        "Not sure",
+        "Prefer not to answer"
+      ]
+    },
+    {
+      "q": "How confident are you in recognising an unexpected security warning?",
+      "o": [
+        "Very confident",
+        "Somewhat confident",
+        "Not very confident",
+        "Not sure"
+      ]
+    },
+    {
+      "q": "Would you report a suspicious message on a school device to a teacher?",
+      "o": [
+        "Yes",
+        "No",
+        "Not sure",
+        "Prefer not to answer"
+      ]
+    }
+  ],
+  "r9": [
+    {
+      "q": "How familiar are you with the term three-tier architecture?",
+      "o": [
+        "Very familiar",
+        "Somewhat familiar",
+        "Heard of it",
+        "Not familiar"
+      ]
+    },
+    {
+      "q": "Which part of a web service displays information to the user?",
+      "o": [
+        "Presentation layer",
+        "Data layer",
+        "Business logic layer",
+        "Not sure"
+      ]
+    },
+    {
+      "q": "How confident are you in explaining the difference between a server and a database?",
+      "o": [
+        "Very confident",
+        "Somewhat confident",
+        "Not very confident",
+        "Not sure"
+      ]
+    }
+  ],
+  "r10": [
+    {
+      "q": "For the first site you evaluated, how easy was it to find what you needed?",
+      "o": [
+        "Very easy",
+        "Fairly easy",
+        "Fairly difficult",
+        "Very difficult"
+      ]
+    },
+    {
+      "q": "For the second site you evaluated, how easy was it to find what you needed?",
+      "o": [
+        "Very easy",
+        "Fairly easy",
+        "Fairly difficult",
+        "Very difficult"
+      ]
+    },
+    {
+      "q": "Which part of the design most affected your experience?",
+      "o": [
+        "Loading speed",
+        "Navigation",
+        "Layout on a phone",
+        "Feedback after an action"
+      ]
+    }
+  ]
+};
+    PRG_OFFICIAL_TOPICS.forEach(function (t) { if (!t.survey.length && suggestedSurveys[t.id]) { t.survey = suggestedSurveys[t.id]; t.surveySuggested = true; } });
     if (typeof PROG_TOPICS !== "undefined" && PROG_TOPICS) {
       PROG_TOPICS.length = 0;
       PRG_OFFICIAL_TOPICS.forEach(function (t) { PROG_TOPICS.push(t); });
