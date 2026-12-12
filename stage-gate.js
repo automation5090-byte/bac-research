@@ -1,8 +1,8 @@
 /* stage-gate.js — قفل مخرجات المشروع على مراحل الوزارة الست.
    بيشتغل فوق app.js من غير ما يغيّر فيه:
-   - المشروع الكامل + العرض التقديمي + الملف المجموع: مقفولين لحد ما تخلّص الجلسات ١–٥ (الجلسة ٦).
-   - خطة البحث: بتفتح في الجلسة ٣ (بعد جمع المصادر).
-   - الاستبيان ونتائجه: بيفتحوا في الجلسة ٤ (بعد المسودة الأولى).
+   - المشروع الكامل + العرض التقديمي + الملف المجموع: مقفولين لحد ما تخلّص الجلسات 1–5 (الجلسة ٦).
+   - خطة البحث: بتفتح في الجلسة 3 (بعد جمع المصادر).
+   - الاستبيان ونتائجه: بيفتحوا في الجلسة 4 (بعد المسودة الأولى).
    - إغلاق أي جلسة بيطلب تأكيد إن مهامها خلصت. */
 (function () {
   "use strict";
@@ -12,10 +12,10 @@
   var FULL_STAGE = 6;   // المشروع الكامل + العرض + الملف المجموع
 
   var LOCKED_ROWS = {
-    planRow: { min: PLAN_STAGE, msg: "خطة البحث بتفتح في الجلسة ٣، بعد جمع المصادر." },
-    projectRow: { min: FULL_STAGE, msg: "المشروع الكامل بيفتح بعد ما تخلّصوا مهام الجلسات ١–٥، في الجلسة ٦." },
-    slidesRow: { min: FULL_STAGE, msg: "العرض التقديمي بيفتح بعد ما تخلّصوا مهام الجلسات ١–٥، في الجلسة ٦." },
-    allRow: { min: FULL_STAGE, msg: "الملف المجموع بيفتح بعد ما تخلّصوا مهام الجلسات ١–٥، في الجلسة ٦." }
+    planRow: { min: PLAN_STAGE, msg: "خطة البحث بتفتح في الجلسة 3، بعد جمع المصادر." },
+    projectRow: { min: FULL_STAGE, msg: "المشروع الكامل بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة ٦." },
+    slidesRow: { min: FULL_STAGE, msg: "العرض التقديمي بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة ٦." },
+    allRow: { min: FULL_STAGE, msg: "الملف المجموع بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة ٦." }
   };
   var ROWS = ["stageRow", "sheetRow", "planRow", "projectRow", "slidesRow", "allRow"];
 
@@ -109,7 +109,7 @@
           var txt = row.querySelector(".txt") || row;
           txt.appendChild(note);
         }
-        var msg = "مقفول — انت في الجلسة " + st + " من ٦. " + cfg.msg;
+        var msg = "مقفول — انت في الجلسة " + st + " من 6. " + cfg.msg;
         if (note.textContent !== msg) note.textContent = msg;
       } else if (note && note.parentNode) {
         note.parentNode.removeChild(note);
@@ -181,7 +181,7 @@
         var cfg = LOCKED_ROWS[row.id];
         ev.preventDefault();
         ev.stopPropagation();
-        say("الملف ده لسه مقفول. " + (cfg ? cfg.msg : "") + " انت في الجلسة " + curStage() + " من ٦.");
+        say("الملف ده لسه مقفول. " + (cfg ? cfg.msg : "") + " انت في الجلسة " + curStage() + " من 6.");
         var nt = row.querySelector(".gate-note");
         if (nt) {
           nt.classList.add("gate-flash");
@@ -211,7 +211,7 @@
         if (st2 < SURVEY_STAGE) {
           ev.preventDefault();
           ev.stopPropagation();
-          say("الاستبيان ونتائجه بيفتحوا في الجلسة " + SURVEY_STAGE + ". انت في الجلسة " + st2 + " من ٦.");
+          say("الاستبيان ونتائجه بيفتحوا في الجلسة " + SURVEY_STAGE + ". انت في الجلسة " + st2 + " من 6.");
           return;
         }
         var sv = document.getElementById("survey");
