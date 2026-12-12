@@ -211,8 +211,8 @@
       panel = el("div");
       panel.id = "srcPanel";
       var anchor = document.getElementById("allRow");
-      var host = anchor && anchor.parentNode ? anchor.parentNode : out;
-      if (host && host.parentNode) host.parentNode.insertBefore(panel, host.nextSibling);
+      var mount = anchor && anchor.parentNode ? anchor.parentNode : out;
+      if (mount && mount.parentNode) mount.parentNode.insertBefore(panel, mount.nextSibling);
       else out.appendChild(panel);
     }
     if (!ctx()) { panel.style.display = "none"; return; }
