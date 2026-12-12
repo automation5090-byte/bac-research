@@ -147,13 +147,41 @@
     }).catch(function () { return []; });
   }
 
+  var API_BASE = "https://bac-research-api.automation5090.workers.dev";
+
+  function searchNews(q) {
+    var u = API_BASE + "/api/sources?limit=8&q=" + encodeURIComponent(String(q || "").slice(0, 80));
+    return timeoutFetch(u, 9000).then(function (d) {
+      var items = (d && d.items) || [];
+      var out = [];
+      items.forEach(function (x) {
+        if (!x || !x.u || !x.t) return;
+        var dt = "";
+        if (x.p) {
+          var dd = new Date(x.p);
+          if (!isNaN(dd.getTime())) dt = dd.toISOString().slice(0, 10);
+          else dt = String(x.p).slice(0, 16);
+        }
+        out.push({
+          t: x.t,
+          u: x.u,
+          s: cut((x.s || "") + (dt ? " · " + dt : ""), 160),
+          d: x.s || "news",
+          p: dt,
+          __news: true
+        });
+      });
+      return out;
+    }).catch(function () { return []; });
+  }
+
   function search(q) {
     if (cache[q]) return Promise.resolve(cache[q]);
-    return Promise.all([searchWiki(q), searchCrossref(q)]).then(function (r) {
-      var all = r[0].concat(r[1]).filter(function (x) { return trusted(x.u); });
+    return Promise.all([searchNews(q), searchWiki(q), searchCrossref(q)]).then(function (r) {
+      var all = r[0].concat(r[1]).concat(r[2]).filter(function (x) { return x.__news ? true : trusted(x.u); });
       var seen = {}, out = [];
       all.forEach(function (x) { if (!seen[x.u]) { seen[x.u] = 1; out.push(x); } });
-      out = out.slice(0, 8);
+      out = out.slice(0, 12);
       cache[q] = out;
       return out;
     }).catch(function () { return []; });
