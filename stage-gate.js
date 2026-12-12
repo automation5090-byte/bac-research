@@ -15,9 +15,10 @@
     planRow: { min: PLAN_STAGE, msg: "خطة البحث بتفتح في الجلسة 3، بعد جمع المصادر." },
     projectRow: { min: FULL_STAGE, msg: "المشروع الكامل بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." },
     slidesRow: { min: 5, msg: "العرض التقديمي بيفتح في الجلسة 5، لما تبقوا جاهزين تعرضوه أمام الفصل." },
-    allRow: { min: FULL_STAGE, msg: "الملف المجموع بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." }
+    allRow: { min: FULL_STAGE, msg: "الملف المجموع بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." },
+    s5Row: { min: 5, msg: "ملف الجلسة الخامسة بيفتح لما توصلوا للجلسة 5، بعد المسودة الأولى." }
   };
-  var ROWS = ["stageRow", "sheetRow", "planRow", "projectRow", "slidesRow", "allRow"];
+  var ROWS = ["stageRow", "sheetRow", "planRow", "projectRow", "slidesRow", "s5Row", "allRow"];
 
   function esc(t) {
     return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -80,7 +81,25 @@
     try { applyInner(out); } finally { applying = false; }
   }
 
+  function ensureS5Row() {
+    if (document.getElementById("s5Row")) return;
+    var all = document.getElementById("allRow");
+    if (!all || !all.parentNode) return;
+    var row = document.createElement("div");
+    row.className = "docrow";
+    row.id = "s5Row";
+    row.innerHTML = '<div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/><path d="M9 12h7M9 16h7"/></svg></div>' +
+      '<div class="txt"><b>ملف الجلسة الخامسة المجموع</b><span>الغلاف والسؤال الرئيس والأهداف، توزيع الأدوار، المصادر، خطة البحث، الاستبيان ونتائجه، المسودة الأولى، وورقة العرض في ملف واحد</span></div>' +
+      '<div class="acts"><button class="mini" type="button" id="btnS5">افتح</button><button class="mini p" type="button" id="btnS5Pdf">PDF</button></div>';
+    all.parentNode.insertBefore(row, all);
+    var open = row.querySelector("#btnS5");
+    var pdf = row.querySelector("#btnS5Pdf");
+    if (open) open.addEventListener("click", function () { if (window.__s5Open) window.__s5Open(); });
+    if (pdf) pdf.addEventListener("click", function () { if (window.__s5Pdf) window.__s5Pdf(pdf); });
+  }
+
   function applyInner(out) {
+    ensureS5Row();
     var st = curStage();
 
     ROWS.forEach(function (id) {
