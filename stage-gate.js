@@ -14,7 +14,7 @@
   var LOCKED_ROWS = {
     planRow: { min: PLAN_STAGE, msg: "خطة البحث بتفتح في الجلسة 3، بعد جمع المصادر." },
     projectRow: { min: FULL_STAGE, msg: "المشروع الكامل بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." },
-    slidesRow: { min: FULL_STAGE, msg: "العرض التقديمي بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." },
+    slidesRow: { min: 5, msg: "العرض التقديمي بيفتح في الجلسة 5، لما تبقوا جاهزين تعرضوه أمام الفصل." },
     allRow: { min: FULL_STAGE, msg: "الملف المجموع بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." }
   };
   var ROWS = ["stageRow", "sheetRow", "planRow", "projectRow", "slidesRow", "allRow"];
