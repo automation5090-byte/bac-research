@@ -19,7 +19,7 @@
   function safeURL(u) {
     try {
       var x = new URL(u);
-      return x.protocol === "https:" && !x.username && !x.password && !x.port ? x : null;
+      return String(u).length <= 1300 && x.protocol === "https:" && !x.username && !x.password && !x.port ? x : null;
     } catch (_) { return null; }
   }
   function clean(s, n) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n); }
@@ -73,10 +73,41 @@
     var raw = all[code()];
     return Array.isArray(raw) ? raw.map(safeItem).filter(Boolean) : [];
   }
-  function setMySources(list) {
-    var all = loadStore();
-    all[code()] = list;
-    saveStore(all);
+  var serverCode = "", remoteRevision = 0, saving = false, status = "";
+  function localSet(project, list) {
+    var all=loadStore(); all[project]=list; saveStore(all);
+  }
+  function restore(project, sources, revision, localOnly) {
+    serverCode = localOnly ? "" : project;
+    remoteRevision = revision || 0;
+    status = "";
+    if(Array.isArray(sources)) localSet(project,sources.map(safeItem).filter(Boolean));
+    applyToCtx(); render();
+  }
+  async function setMySources(list) {
+    if(saving)return;
+    var project=code(), revision=remoteRevision;
+    if(list.length>24){status="الحد الأقصى 24 مصدرًا للمشروع.";render();return;}
+    if(!serverCode || project!==serverCode){
+      localSet(project,list);status="حُفظت المصادر على هذا الجهاز فقط.";applyToCtx();render();return;
+    }
+    saving=true;status="جارٍ حفظ المصادر…";render();
+    try {
+      var res=await fetch(API_BASE+"/api/projects/"+encodeURIComponent(project)+"/sources",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:revision,sources:list.map(function(x){return {t:x.t,u:x.u,publisher:x.publisher,date:x.date};})})});
+      var data=await res.json();
+      if(!res.ok||!data.ok){
+        if(res.status===409&&Array.isArray(data.sources)&&Number.isSafeInteger(data.revision)){
+          localSet(project,data.sources.map(safeItem).filter(Boolean));
+          if(project===serverCode)remoteRevision=data.revision;
+          status="تغيّرت المراجع في متصفح آخر. راجع القائمة الحالية ثم أعد التعديل.";
+        } else status="تعذّر تأكيد حفظ المراجع على الخادم. لم تتغير القائمة؛ أعد المحاولة.";
+      } else {
+        localSet(project,data.sources.map(safeItem).filter(Boolean));
+        if(project===serverCode)remoteRevision=data.revision;
+        status="حُفظت المراجع مع المشروع.";
+      }
+    } catch(_) { status="تعذّر الاتصال بخادم حفظ المراجع. لم تتغير القائمة؛ أعد المحاولة."; }
+    finally { saving=false; if(project===code()){applyToCtx();render();} }
   }
 
   function applyToCtx() {
@@ -91,23 +122,16 @@
   }
 
   function addSource(item) {
+    if(saving)return;
     item = safeItem(item);
     if (!item) return;
     var list = mySources();
     for (var i = 0; i < list.length; i++) if (list[i].u === item.u) return;
     list.push(item);
     setMySources(list);
-    applyToCtx();
-    render();
   }
   function removeSource(u) {
-    var list = mySources().filter(function (x) { return x.u !== u; });
-    setMySources(list);
-    var c = ctx();
-    if (c && c.topic && c.topic.src) {
-      c.topic.src = c.topic.src.filter(function (x) { return !(x && x.__real && x.u === u); });
-    }
-    render();
+    if(!saving)setMySources(mySources().filter(function(x){return x.u!==u;}));
   }
 
   function query() {
@@ -242,6 +266,7 @@
     if (s.s) li.appendChild(el("span", "sn", esc(s.s)));
     var btn = el("button", "mini", esc(actionLabel));
     btn.type = "button";
+    btn.disabled = saving;
     btn.addEventListener("click", onClick);
     li.appendChild(btn);
     return li;
@@ -272,7 +297,7 @@
       '<ul class="srclist" id="srcResults"></ul>' +
       '<p class="srcmsg" id="srcMsg"></p>' +
       '<h3 style="margin-top:14px">المصادر المضافة (' + mine.length + ')</h3>' +
-      '<ul class="srclist" id="srcMine"></ul>';
+      '<p class="srcmsg" role="status">'+esc(status)+'</p><ul class="srclist" id="srcMine"></ul>';
     panel.innerHTML = html;
 
     var mineUl = panel.querySelector("#srcMine");
@@ -320,6 +345,7 @@
         t = setTimeout(function () { t = null; render(); applyToCtx(); }, 400);
       }).observe(out, { attributes: true, attributeFilter: ["class"] });
     }
+    window.__srcRestore = restore;
     window.__srcRefresh = function () { applyToCtx(); render(); };
   }
 
