@@ -16,7 +16,7 @@
     projectRow: { min: FULL_STAGE, msg: "المشروع الكامل بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." },
     slidesRow: { min: 5, msg: "العرض التقديمي بيفتح في الجلسة 5، لما تبقوا جاهزين تعرضوه أمام الفصل." },
     allRow: { min: FULL_STAGE, msg: "الملف المجموع بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." },
-    s5Row: { min: 5, msg: "ملف الجلسة الخامسة بيفتح لما توصلوا للجلسة 5، بعد المسودة الأولى." }
+    s5Row: { min: 2, msg: "الملف المجمّع بيفتح من الجلسة 2، وبيكبر مع كل جلسة تخلصوها." }
   };
   var ROWS = ["stageRow", "sheetRow", "planRow", "projectRow", "slidesRow", "s5Row", "allRow"];
 
@@ -89,7 +89,7 @@
     row.className = "docrow";
     row.id = "s5Row";
     row.innerHTML = '<div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/><path d="M9 12h7M9 16h7"/></svg></div>' +
-      '<div class="txt"><b>ملف الجلسة الخامسة المجموع</b><span>الغلاف والسؤال الرئيس والأهداف، توزيع الأدوار، المصادر، خطة البحث، الاستبيان ونتائجه، المسودة الأولى، وورقة العرض في ملف واحد</span></div>' +
+      '<div class="txt"><b>ملف الجلسات المجمّع</b><span>كل ورقة جلسة خلصتوها في ملف واحد بالترتيب، ومعاها خطة البحث والاستبيان لما تفتحوا، وفي الجلسة 5 يبقى فيه كل حاجة</span></div>' +
       '<div class="acts"><button class="mini" type="button" id="btnS5">افتح</button><button class="mini p" type="button" id="btnS5Pdf">PDF</button></div>';
     all.parentNode.insertBefore(row, all);
     var open = row.querySelector("#btnS5");
