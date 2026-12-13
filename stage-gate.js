@@ -13,10 +13,10 @@
 
   var LOCKED_ROWS = {
     planRow: { min: PLAN_STAGE, msg: "خطة البحث بتفتح في الجلسة 3، بعد جمع المصادر." },
-    projectRow: { min: FULL_STAGE, msg: "المشروع الكامل بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." },
-    slidesRow: { min: 5, msg: "العرض التقديمي بيفتح في الجلسة 5، لما تبقوا جاهزين تعرضوه أمام الفصل." },
-    allRow: { min: FULL_STAGE, msg: "الملف المجموع بيفتح بعد ما تخلّصوا مهام الجلسات 1–5، في الجلسة 6." },
-    s5Row: { min: 2, msg: "الملف المجمّع بيفتح من الجلسة 2، وبيكبر مع كل جلسة تخلصوها." }
+    projectRow: { min: FULL_STAGE, msg: "يُفتح المشروع الكامل بعد إنجاز مهام الجلسات 1–5، في الجلسة 6." },
+    slidesRow: { min: 5, msg: "يُفتح العرض التقديمي في الجلسة 5، حين تكونون جاهزين لعرضه أمام الفصل." },
+    allRow: { min: FULL_STAGE, msg: "يُفتح الملف المجموع بعد إنجاز مهام الجلسات 1–5، في الجلسة 6." },
+    s5Row: { min: 2, msg: "يُفتح الملف المجمّع من الجلسة 2، وينمو مع كل جلسة تنجزونها." }
   };
   var ROWS = ["stageRow", "sheetRow", "planRow", "projectRow", "slidesRow", "s5Row", "allRow"];
 
@@ -89,7 +89,7 @@
     row.className = "docrow";
     row.id = "s5Row";
     row.innerHTML = '<div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/><path d="M9 12h7M9 16h7"/></svg></div>' +
-      '<div class="txt"><b>ملف الجلسات المجمّع</b><span>كل ورقة جلسة خلصتوها في ملف واحد بالترتيب، ومعاها خطة البحث والاستبيان لما تفتحوا، وفي الجلسة 5 يبقى فيه كل حاجة</span></div>' +
+      '<div class="txt"><b>ملف الجلسات المجمّع</b><span>كل ورقة جلسة أنجزتموها في ملف واحد بالترتيب، ومعها خطة البحث والاستبيان عند فتحها، وفي الجلسة 5 يصبح فيه كل شيء</span></div>' +
       '<div class="acts"><button class="mini" type="button" id="btnS5">افتح</button><button class="mini p" type="button" id="btnS5Pdf">PDF</button></div>';
     all.parentNode.insertBefore(row, all);
     var open = row.querySelector("#btnS5");
@@ -128,7 +128,7 @@
           var txt = row.querySelector(".txt") || row;
           txt.appendChild(note);
         }
-        var msg = "مقفول — انت في الجلسة " + st + " من 6. " + cfg.msg;
+        var msg = "مقفول — أنت في الجلسة " + st + " من 6. " + cfg.msg;
         if (note.textContent !== msg) note.textContent = msg;
       } else if (note && note.parentNode) {
         note.parentNode.removeChild(note);
@@ -151,7 +151,7 @@
         svBtn.parentNode.insertBefore(svNote, svBtn.nextSibling);
       }
       if (svNote) {
-        var smsg = "الاستبيان ونتائجه بيفتحوا في الجلسة " + SURVEY_STAGE + "، بعد ما تخلّصوا المسودة الأولى. انت في الجلسة " + st + ".";
+        var smsg = "يُفتح الاستبيان ونتائجه في الجلسة " + SURVEY_STAGE + "، بعد إنجاز المسودة الأولى. أنت في الجلسة " + st + ".";
         if (svNote.textContent !== smsg) svNote.textContent = smsg;
       }
     } else if (svNote && svNote.parentNode) {
@@ -175,9 +175,9 @@
       '<div class="gate-dlg" role="dialog" aria-modal="true" aria-labelledby="gateDlgTitle">' +
       '<h3 id="gateDlgTitle">تأكيد إغلاق الجلسة ' + st + '</h3>' +
       (due ? '<p><b>المطلوب في الجلسة ' + st + ':</b> ' + esc(due) + "</p>" : "") +
-      '<p>متأكد إن مهام الجلسة خلصت واتعرضت على المعلم؟ لما تأكد، الجلسة هتقفل واللي بعدها هيفتح بنفس الكود ونفس البيانات، وملفات الجلسة دي تفضل زي ما هي.</p>' +
+      '<p>هل تأكدت من إنجاز مهام الجلسة وعرضها على المعلم؟ عند التأكيد ستُقفل الجلسة وتُفتح التي بعدها بنفس الكود ونفس البيانات، وتبقى ملفات هذه الجلسة كما هي.</p>' +
       '<div class="gate-btns"><button class="btn" id="gateYes" type="button">أيوه، خلّصت المهام</button>' +
-      '<button class="btn alt" id="gateNo" type="button">لسه، رجّعني</button></div></div>';
+      '<button class="btn alt" id="gateNo" type="button">ليس بعد، ارجعني</button></div></div>';
     document.body.appendChild(ov);
     document.getElementById("gateYes").addEventListener("click", function () {
       closeDialog();
@@ -200,7 +200,7 @@
         var cfg = LOCKED_ROWS[row.id];
         ev.preventDefault();
         ev.stopPropagation();
-        say("الملف ده لسه مقفول. " + (cfg ? cfg.msg : "") + " انت في الجلسة " + curStage() + " من 6.");
+        say("هذا الملف مقفول بعد. " + (cfg ? cfg.msg : "") + " أنت في الجلسة " + curStage() + " من 6.");
         var nt = row.querySelector(".gate-note");
         if (nt) {
           nt.classList.add("gate-flash");
@@ -230,7 +230,7 @@
         if (st2 < SURVEY_STAGE) {
           ev.preventDefault();
           ev.stopPropagation();
-          say("الاستبيان ونتائجه بيفتحوا في الجلسة " + SURVEY_STAGE + ". انت في الجلسة " + st2 + " من 6.");
+          say("يُفتح الاستبيان ونتائجه في الجلسة " + SURVEY_STAGE + ". أنت في الجلسة " + st2 + " من 6.");
           return;
         }
         var sv = document.getElementById("survey");
