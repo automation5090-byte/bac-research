@@ -249,7 +249,7 @@
       "#srcPanel .srclist{margin:10px 0 0;padding:0;list-style:none}" +
       "#srcPanel .srclist li{border:1px solid #e3eae5;border-radius:8px;padding:9px 10px;margin-bottom:7px;background:#fff}" +
       "#srcPanel .srclist b{display:block;font-size:12.5px;font-weight:700;color:#1d2b25;line-height:1.6}" +
-      "#srcPanel .srclist .u{font-size:11px;color:#6b7d74;word-break:break-all;direction:ltr;display:block;margin:2px 0 4px}" +
+      "#srcPanel .srclist .u{font-size:11px;color:#6b7d74;word-break:break-all;display:block;margin:2px 0 4px;direction:ltr;text-align:right;unicode-bidi:isolate}" +
       "#srcPanel .srclist .sn{font-size:11.5px;color:#4b6157;line-height:1.7;display:block;margin-bottom:6px}" +
       "#srcPanel .srcmsg{font-size:11.5px;color:#6b7d74;margin:8px 0 0}" +
       "#srcPanel .mini.off{opacity:.5;pointer-events:none}";
@@ -301,7 +301,7 @@
     panel.innerHTML = html;
 
     var mineUl = panel.querySelector("#srcMine");
-    if (!mine.length) mineUl.appendChild(el("li", null, '<span class="sn" style="margin:0">لسه مفيش مصادر مضافة. ابحث فوق وضيف اللي تقراه.</span>'));
+    if (!mine.length) mineUl.appendChild(el("li", null, '<span class="sn" style="margin:0">لا توجد مصادر مضافة بعد. ابحث في الأعلى وأضف ما تقرأه.</span>'));
     mine.forEach(function (s) {
       mineUl.appendChild(row(s, "حذف", function () { removeSource(s.u); }));
     });
@@ -329,7 +329,7 @@
       lastResults = list;
       render();
       var m = document.querySelector("#srcMsg");
-      if (m) m.textContent = list.length ? "دي نتائج من نطاقات موثوقة. افتح المصدر واقراه قبل ما تضيفه." : "مفيش نتائج مطابقة دلوقتي. جرّب كلمات أبسط أو سجّل المصدر بإيدك.";
+      if (m) m.textContent = list.length ? "هذه نتائج من نطاقات موثوقة. افتح المصدر واقرأه قبل أن تضيفه." : "لا توجد نتائج مطابقة الآن. جرّب كلمات أبسط أو سجّل المصدر يدويًا.";
     });
   }
 
